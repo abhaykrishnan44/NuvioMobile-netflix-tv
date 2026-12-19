@@ -1,6 +1,7 @@
 package com.nuvio.app.core.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,8 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -36,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
@@ -147,15 +153,24 @@ fun NuvioPosterCard(
         shape = shape,
     )
     val shouldShowTitleBelow = showTitleBelow && !posterCardStyle.hideLabelsEnabled
+    var isCardFocused by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier.width(cardWidth),
+        modifier = modifier
+            .width(cardWidth)
+            .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(shape.aspectRatio)
+                .graphicsLayer {
+                    if (isCardFocused) {
+                        scaleX = 1.05f
+                        scaleY = 1.05f
+                    }
+                }
                 .clip(cardShape)
                 .background(tokens.colors.surface)
                 .nuvioCardDepth(
@@ -163,6 +178,7 @@ fun NuvioPosterCard(
                     surface = NuvioCardDepthSurface.Posters,
                 )
                 .then(cardFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+                .onFocusChanged { isCardFocused = it.isFocused || it.hasFocus }
                 .posterCardClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -249,6 +265,13 @@ fun NuvioPosterCard(
             }
 
             NuvioPosterWatchedOverlay(isWatched = isWatched, isInLibrary = isInLibrary)
+            if (isCardFocused) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .border(width = 3.dp, color = Color(0xFFE50914), shape = cardShape),
+                )
+            }
         }
         if (shouldShowTitleBelow) {
             Text(

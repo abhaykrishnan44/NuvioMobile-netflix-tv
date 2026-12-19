@@ -1,0 +1,12 @@
+{
+  "name": "local-rec-addon",
+  "version": "1.0.0",
+  "description": "Lightweight local Stremio catalog addon serving per-profile rows from Netflix CSV seeds (Alpine Linux / Samsung A23 ready)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

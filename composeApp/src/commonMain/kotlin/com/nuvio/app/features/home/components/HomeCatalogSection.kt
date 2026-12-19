@@ -92,7 +92,7 @@ private fun HomeCatalogRowSectionContent(
             } else {
                 null
             },
-            useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled,
+            useLandscapeBackdropMode = true,
             isWatched = WatchingState.isPosterWatched(
                 watchedKeys = watchedKeys,
                 item = item,
