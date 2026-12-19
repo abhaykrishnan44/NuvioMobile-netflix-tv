@@ -240,6 +240,24 @@ fun NetflixCategoryTabBar(
             modifier = Modifier.padding(end = 14.dp),
         )
 
+        val lastTabFocusRequester = remember { FocusRequester() }
+        val searchFocusRequester = remember { FocusRequester() }
+        val topBarVerticalKeyNav = Modifier.onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.DirectionUp -> true
+                Key.DirectionDown -> {
+                    if (onDownPressed != null) {
+                        onDownPressed()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                else -> false
+            }
+        }
+
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -247,7 +265,8 @@ fun NetflixCategoryTabBar(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            tabs.forEach { tab ->
+            tabs.forEachIndexed { tabIndex, tab ->
+                val isLastTab = tabIndex == tabs.lastIndex
                 val isSelected = tab == selectedTab
                 var isFocused by remember { mutableStateOf(false) }
 
@@ -274,6 +293,7 @@ fun NetflixCategoryTabBar(
                                 Modifier
                             },
                         )
+                        .then(if (isLastTab) Modifier.focusRequester(lastTabFocusRequester) else Modifier)
                         .onPreviewKeyEvent { event ->
                             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (event.key) {
@@ -281,6 +301,14 @@ fun NetflixCategoryTabBar(
                                 Key.DirectionDown -> {
                                     if (onDownPressed != null) {
                                         onDownPressed()
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                Key.DirectionRight -> {
+                                    if (isLastTab && onSearchClick != null) {
+                                        runCatching { searchFocusRequester.requestFocus() }
                                         true
                                     } else {
                                         false
@@ -321,6 +349,17 @@ fun NetflixCategoryTabBar(
                     NetflixTopBarIconButton(
                         icon = Icons.Rounded.Search,
                         contentDescription = "Search",
+                        modifier = Modifier
+                            .focusRequester(searchFocusRequester)
+                            .onPreviewKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft) {
+                                    runCatching { lastTabFocusRequester.requestFocus() }
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            .then(topBarVerticalKeyNav),
                         onClick = click,
                     )
                 }
@@ -328,6 +367,7 @@ fun NetflixCategoryTabBar(
                     NetflixTopBarIconButton(
                         icon = Icons.Rounded.VideoLibrary,
                         contentDescription = "Library",
+                        modifier = topBarVerticalKeyNav,
                         onClick = click,
                     )
                 }
@@ -335,6 +375,7 @@ fun NetflixCategoryTabBar(
                     NetflixTopBarIconButton(
                         icon = Icons.Rounded.Person,
                         contentDescription = "Switch Profile",
+                        modifier = topBarVerticalKeyNav,
                         onClick = click,
                     )
                 }
@@ -347,10 +388,11 @@ fun NetflixCategoryTabBar(
 private fun NetflixTopBarIconButton(
     icon: ImageVector,
     contentDescription: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .size(40.dp)
             .clip(CircleShape)
             .tvFocusRing(CircleShape, borderWidth = 2.5.dp, focusedScale = 1.08f)
