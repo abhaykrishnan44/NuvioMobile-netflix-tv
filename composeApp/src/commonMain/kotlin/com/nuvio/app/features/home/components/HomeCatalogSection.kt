@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -87,10 +86,10 @@ private fun HomeCatalogRowSectionContent(
     ) { item ->
         HomePosterCard(
             item = item,
-            modifier = if (firstItemFocusRequester != null && item.stableKey() == firstItemKey) {
-                Modifier.focusRequester(firstItemFocusRequester)
+            cardFocusRequester = if (firstItemFocusRequester != null && item.stableKey() == firstItemKey) {
+                firstItemFocusRequester
             } else {
-                Modifier
+                null
             },
             useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled,
             isWatched = WatchingState.isPosterWatched(

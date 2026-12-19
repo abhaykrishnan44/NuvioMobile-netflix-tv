@@ -240,7 +240,9 @@ fun NetflixCategoryTabBar(
             modifier = Modifier.padding(end = 14.dp),
         )
 
-        val lastTabFocusRequester = remember { FocusRequester() }
+        val tabRequesters = remember(tabs.size) { List(tabs.size) { FocusRequester() } }
+        val homeTabRequester = initialFocusRequester ?: tabRequesters.first()
+        val lastTabRequester = tabRequesters.last()
         val searchFocusRequester = remember { FocusRequester() }
         val topBarVerticalKeyNav = Modifier.onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -266,6 +268,7 @@ fun NetflixCategoryTabBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEachIndexed { tabIndex, tab ->
+                val isFirstTab = tabIndex == 0
                 val isLastTab = tabIndex == tabs.lastIndex
                 val isSelected = tab == selectedTab
                 var isFocused by remember { mutableStateOf(false) }
@@ -286,37 +289,22 @@ fun NetflixCategoryTabBar(
                 Surface(
                     modifier = Modifier
                         .clip(shape)
+                        .focusRequester(if (isFirstTab) homeTabRequester else tabRequesters[tabIndex])
                         .then(
-                            if (tab == selectedTab && initialFocusRequester != null) {
-                                Modifier.focusRequester(initialFocusRequester)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .then(if (isLastTab) Modifier.focusRequester(lastTabFocusRequester) else Modifier)
-                        .onPreviewKeyEvent { event ->
-                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                            when (event.key) {
-                                Key.DirectionUp -> true // Keep focus on top bar; never jump sideways.
-                                Key.DirectionDown -> {
-                                    if (onDownPressed != null) {
-                                        onDownPressed()
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-                                Key.DirectionRight -> {
-                                    if (isLastTab && onSearchClick != null) {
+                            if (isLastTab && onSearchClick != null) {
+                                Modifier.onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight) {
                                         runCatching { searchFocusRequester.requestFocus() }
                                         true
                                     } else {
                                         false
                                     }
                                 }
-                                else -> false
-                            }
-                        }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .then(topBarVerticalKeyNav)
                         .onFocusChanged {
                             val now = it.isFocused || it.hasFocus
                             isFocused = now
@@ -358,7 +346,7 @@ fun NetflixCategoryTabBar(
                             .focusRequester(searchFocusRequester)
                             .onPreviewKeyEvent { event ->
                                 if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft) {
-                                    runCatching { lastTabFocusRequester.requestFocus() }
+                                    runCatching { lastTabRequester.requestFocus() }
                                     true
                                 } else {
                                     false

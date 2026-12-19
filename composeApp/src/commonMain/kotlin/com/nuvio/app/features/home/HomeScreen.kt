@@ -1112,33 +1112,35 @@ fun HomeScreen(
 
         val showTabHero = showHeroSlot && selectedNetflixTab == NetflixCategoryTab.Home
         val tabBarFocusRequester = remember { FocusRequester() }
-        val heroPlayFocusRequester = remember { FocusRequester() }
-        val firstCatalogFocusRequester = remember { FocusRequester() }
+        // Separate FocusRequester per target so exiting items never detach active ones.
+        val homeHeroPlayFocusRequester = remember { FocusRequester() }
+        val tabHeroPlayFocusRequester = remember(selectedNetflixTab) { FocusRequester() }
+        val firstCatalogFocusRequester = remember(selectedNetflixTab) { FocusRequester() }
         val focusManager = LocalFocusManager.current
         var isTopBarFocused by remember { mutableStateOf(true) }
         val homeScope = rememberCoroutineScope()
         val focusTopBar: () -> Unit = {
-            // Do NOT scroll back to top — preserve current scroll position!
-            homeScope.launch {
-                delay(40)
-                runCatching { tabBarFocusRequester.requestFocus() }
-            }
+            // Single BACK: return focus to top bar / Home without resetting scroll.
+            runCatching { tabBarFocusRequester.requestFocus() }
         }
         val focusContentBelowTopBar: () -> Unit = {
-            homeScope.launch {
-                delay(40)
-                if (homeListState.firstVisibleItemIndex > 0) {
-                    // Already scrolled down: do NOT jump back to top.
-                    runCatching { focusManager.moveFocus(FocusDirection.Down) }
-                } else if (selectedNetflixTab == NetflixCategoryTab.Home) {
-                    val focusedHero = runCatching { heroPlayFocusRequester.requestFocus() }.isSuccess
-                    if (focusedHero) {
-                        delay(20)
+            if (homeListState.firstVisibleItemIndex > 0) {
+                // Already scrolled down: keep scroll position and step down cleanly.
+                if (!runCatching { focusManager.moveFocus(FocusDirection.Down) }.getOrDefault(false)) {
+                    runCatching { firstCatalogFocusRequester.requestFocus() }
+                }
+            } else if (selectedNetflixTab == NetflixCategoryTab.Home) {
+                if (runCatching { homeHeroPlayFocusRequester.requestFocus() }.isSuccess) {
+                    homeScope.launch {
+                        delay(16)
                         runCatching { homeListState.scrollToItem(0) }
-                    } else if (!runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess) {
-                        runCatching { focusManager.moveFocus(FocusDirection.Down) }
                     }
                 } else if (!runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess) {
+                    runCatching { focusManager.moveFocus(FocusDirection.Down) }
+                }
+            } else {
+                // Non-Home tabs: focus directly on the first poster card's clickable Box!
+                if (!runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess) {
                     runCatching { focusManager.moveFocus(FocusDirection.Down) }
                 }
             }
@@ -1215,7 +1217,7 @@ fun HomeScreen(
                                 showMdbListRatings = homeHeroState.showMdbListRatings,
                                 ratingOrder = homeHeroState.ratingOrder,
                                 onItemClick = onPosterClick,
-                                playFocusRequester = heroPlayFocusRequester,
+                                playFocusRequester = homeHeroPlayFocusRequester,
                                 onUpPressed = focusTopBar,
                                 onHeroButtonFocused = pinHeroAtTop,
                             )
@@ -1416,7 +1418,7 @@ fun HomeScreen(
                                             showMdbListRatings = tabHeroState.showMdbListRatings,
                                             ratingOrder = tabHeroState.ratingOrder,
                                             onItemClick = onPosterClick,
-                                            playFocusRequester = heroPlayFocusRequester,
+                                            playFocusRequester = tabHeroPlayFocusRequester,
                                             onUpPressed = focusTopBar,
                                         )
                                     }
