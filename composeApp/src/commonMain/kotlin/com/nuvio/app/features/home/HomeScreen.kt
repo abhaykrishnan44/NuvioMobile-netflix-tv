@@ -21,6 +21,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.rememberCoroutineScope
 import com.nuvio.app.core.ui.PlatformBackHandler
@@ -1112,26 +1114,43 @@ fun HomeScreen(
         val tabBarFocusRequester = remember { FocusRequester() }
         val heroPlayFocusRequester = remember { FocusRequester() }
         val firstCatalogFocusRequester = remember { FocusRequester() }
+        val focusManager = LocalFocusManager.current
         var isTopBarFocused by remember { mutableStateOf(true) }
         val homeScope = rememberCoroutineScope()
         val focusTopBar: () -> Unit = {
+            // Do NOT scroll back to top — preserve current scroll position!
             homeScope.launch {
-                runCatching { homeListState.scrollToItem(0) }
-                delay(80)
+                delay(40)
                 runCatching { tabBarFocusRequester.requestFocus() }
             }
         }
         val focusContentBelowTopBar: () -> Unit = {
             homeScope.launch {
-                runCatching { homeListState.scrollToItem(0) }
-                delay(60)
-                if (selectedNetflixTab == NetflixCategoryTab.Home) {
-                    val focusedHero = runCatching { heroPlayFocusRequester.requestFocus() }.isSuccess
-                    if (!focusedHero) {
-                        runCatching { firstCatalogFocusRequester.requestFocus() }
-                    }
+                delay(40)
+                val movedBySystem = if (homeListState.firstVisibleItemIndex > 0) {
+                    runCatching { focusManager.moveFocus(FocusDirection.Down) }.getOrDefault(false)
                 } else {
-                    runCatching { firstCatalogFocusRequester.requestFocus() }
+                    false
+                }
+                if (!movedBySystem) {
+                    if (selectedNetflixTab == NetflixCategoryTab.Home) {
+                        val focusedHero = runCatching { heroPlayFocusRequester.requestFocus() }.isSuccess
+                        if (focusedHero) {
+                            // Keep full-bleed hero pinned at top so title logo stays visible.
+                            delay(20)
+                            runCatching { homeListState.scrollToItem(0) }
+                        } else {
+                            val focusedFirst = runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess
+                            if (!focusedFirst) {
+                                runCatching { focusManager.moveFocus(FocusDirection.Down) }
+                            }
+                        }
+                    } else {
+                        val focusedFirst = runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess
+                        if (!focusedFirst) {
+                            runCatching { focusManager.moveFocus(FocusDirection.Down) }
+                        }
+                    }
                 }
             }
         }

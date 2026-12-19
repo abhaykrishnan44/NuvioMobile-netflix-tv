@@ -31,6 +31,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.border
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -364,6 +366,8 @@ fun HomeHeroSection(
                     val localPlayFocus = remember { FocusRequester() }
                     val moreInfoFocus = remember { FocusRequester() }
                     val effectivePlayFocus = playFocusRequester ?: localPlayFocus
+                    var isPlayFocused by remember { mutableStateOf(false) }
+                    var isInfoFocused by remember { mutableStateOf(false) }
 
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -372,8 +376,21 @@ fun HomeHeroSection(
                         val playShape = RoundedCornerShape(8.dp)
                         Surface(
                             modifier = Modifier
+                                .graphicsLayer {
+                                    val s = if (isPlayFocused) 1.06f else 1f
+                                    scaleX = s
+                                    scaleY = s
+                                }
+                                .then(
+                                    if (isPlayFocused) {
+                                        Modifier.border(3.dp, Color(0xFFE50914), playShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .clip(playShape)
                                 .focusRequester(effectivePlayFocus)
+                                .onFocusChanged { isPlayFocused = it.isFocused || it.hasFocus }
                                 .onPreviewKeyEvent { event ->
                                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                     when (event.key) {
@@ -401,11 +418,10 @@ fun HomeHeroSection(
                                         else -> false
                                     }
                                 }
-                                .tvFocusRing(playShape, borderWidth = 2.5.dp, borderColor = Color.White, focusedScale = 1.06f)
                                 .clickable(enabled = onItemClick != null) {
                                     onItemClick?.invoke(currentItem)
                                 },
-                            color = Color.White,
+                            color = if (isPlayFocused) Color.White else Color(0xE0FFFFFF),
                             contentColor = Color.Black,
                             shape = playShape,
                         ) {
@@ -431,8 +447,21 @@ fun HomeHeroSection(
                         val infoShape = RoundedCornerShape(8.dp)
                         Surface(
                             modifier = Modifier
+                                .graphicsLayer {
+                                    val s = if (isInfoFocused) 1.06f else 1f
+                                    scaleX = s
+                                    scaleY = s
+                                }
+                                .then(
+                                    if (isInfoFocused) {
+                                        Modifier.border(3.dp, Color.White, infoShape)
+                                    } else {
+                                        Modifier.border(1.dp, Color(0x55FFFFFF), infoShape)
+                                    },
+                                )
                                 .clip(infoShape)
                                 .focusRequester(moreInfoFocus)
+                                .onFocusChanged { isInfoFocused = it.isFocused || it.hasFocus }
                                 .onPreviewKeyEvent { event ->
                                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                     when (event.key) {
@@ -460,11 +489,10 @@ fun HomeHeroSection(
                                         else -> false
                                     }
                                 }
-                                .tvFocusRing(infoShape, borderWidth = 2.5.dp, borderColor = Color.White, focusedScale = 1.06f)
                                 .clickable(enabled = onItemClick != null) {
                                     onItemClick?.invoke(currentItem)
                                 },
-                            color = Color(0x99333333),
+                            color = if (isInfoFocused) Color(0xE63D3D3D) else Color(0x99222222),
                             contentColor = Color.White,
                             shape = infoShape,
                         ) {
