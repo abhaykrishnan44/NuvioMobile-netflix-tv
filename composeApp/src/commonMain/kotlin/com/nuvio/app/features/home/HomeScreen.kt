@@ -1119,7 +1119,8 @@ fun HomeScreen(
         }
 
         val showTabHero = showHeroSlot && selectedNetflixTab == NetflixCategoryTab.Home
-        val tabBarFocusRequester = remember { FocusRequester() }
+        val tabFocusRequesters = remember { List(NetflixCategoryTab.entries.size) { FocusRequester() } }
+        val tabBarFocusRequester = tabFocusRequesters.first()
         val homeHeroPlayFocusRequester = remember { FocusRequester() }
         val tabHeroPlayFocusRequester = remember(selectedNetflixTab) { FocusRequester() }
         val rowFocusRequesters = remember(selectedNetflixTab) { mutableMapOf<Any, FocusRequester>() }
@@ -1127,13 +1128,16 @@ fun HomeScreen(
         var isTopBarFocused by remember { mutableStateOf(true) }
         val homeScope = rememberCoroutineScope()
         val focusTopBar: () -> Unit = {
-            // Single BACK: return focus to Home (and activate Home) without resetting scroll position.
-            selectedNetflixTab = NetflixCategoryTab.Home
-            homeScope.launch {
-                runCatching { tabBarFocusRequester.requestFocus() }
-                delay(60)
-                if (!isTopBarFocused) {
-                    runCatching { tabBarFocusRequester.requestFocus() }
+            // Single BACK: return focus immediately to ITS OWN active tab (no Home reset, no scroll reset!).
+            val activeTabIdx = NetflixCategoryTab.entries.indexOf(selectedNetflixTab).coerceAtLeast(0)
+            val targetRequester = tabFocusRequesters[activeTabIdx]
+            runCatching { targetRequester.requestFocus() }
+            if (!isTopBarFocused) {
+                homeScope.launch {
+                    delay(16)
+                    if (!isTopBarFocused) {
+                        runCatching { targetRequester.requestFocus() }
+                    }
                 }
             }
         }
@@ -1182,29 +1186,54 @@ fun HomeScreen(
                 }
             }
         }
-        PlatformBackHandler(enabled = !isTopBarFocused || selectedNetflixTab != NetflixCategoryTab.Home) {
+        val centerTabHero: () -> Unit = {
+            val targetKey = "tab_hero_${selectedNetflixTab.name}"
+            homeScope.launch {
+                delay(16)
+                val layoutInfo = activeListState.layoutInfo
+                val heroInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.key == targetKey }
+                    ?: return@launch
+                val usableHeight = (layoutInfo.viewportSize.height - layoutInfo.beforeContentPadding)
+                    .coerceAtLeast(heroInfo.size)
+                val desiredTopOffset = ((usableHeight - heroInfo.size) / 2).coerceAtLeast(0)
+                runCatching {
+                    activeListState.animateScrollToItem(
+                        index = heroInfo.index,
+                        scrollOffset = -desiredTopOffset,
+                    )
+                }
+            }
+        }
+        PlatformBackHandler(enabled = !isTopBarFocused) {
             focusTopBar()
         }
         LaunchedEffect(Unit) {
             delay(250)
             runCatching { tabBarFocusRequester.requestFocus() }
         }
-        val tabFilteredSections = remember(selectedNetflixTab, keyedEnabledHomeItems, sectionsMap) {
-            keyedEnabledHomeItems
+        // Preload 5 hero items per tab (Movies, TV Shows, Anime, etc.) once so switching tabs is instant.
+        val preloadedHeroByTab = remember(keyedEnabledHomeItems, sectionsMap) {
+            val catalogSections = keyedEnabledHomeItems
                 .filter { !it.value.isCollection }
                 .mapNotNull { sectionsMap[it.value.key] }
-                .filter { it.items.isNotEmpty() && it.matchesNetflixTab(selectedNetflixTab) }
-        }
-        val perTabHeroItems = remember(selectedNetflixTab, tabFilteredSections) {
-            if (selectedNetflixTab == NetflixCategoryTab.Home) {
-                emptyList()
-            } else {
-                tabFilteredSections
+                .filter { it.items.isNotEmpty() }
+            NetflixCategoryTab.entries.associateWith { tab ->
+                catalogSections
+                    .filter { it.matchesNetflixTab(tab) }
                     .flatMap { it.items }
                     .distinctBy { it.stableKey() }
                     .filter { !it.banner.isNullOrBlank() || !it.landscapePoster.isNullOrBlank() || !it.poster.isNullOrBlank() }
-                    .take(8)
+                    .take(5)
             }
+        }
+        val perTabHeroItems = preloadedHeroByTab[selectedNetflixTab].orEmpty()
+        val combinedHomeHeroItems = remember(preloadedHeroByTab, homeUiState.heroItems) {
+            val pooled = (
+                preloadedHeroByTab[NetflixCategoryTab.Movies].orEmpty() +
+                    preloadedHeroByTab[NetflixCategoryTab.TvShows].orEmpty() +
+                    preloadedHeroByTab[NetflixCategoryTab.Anime].orEmpty()
+                ).distinctBy { it.stableKey() }
+            pooled.ifEmpty { homeUiState.heroItems }
         }
         val heroStretchState = rememberHeroStretchState(activeListState)
         val heroStretchModifier = if (showTabHero) {
@@ -1221,7 +1250,7 @@ fun HomeScreen(
         ) {
             if (showTabHero) {
                 item(key = "home_hero", contentType = "hero") {
-                    val homeHeroState = rememberHomeHeroState(homeUiState.heroItems)
+                    val homeHeroState = rememberHomeHeroState(combinedHomeHeroItems)
                     Crossfade(
                         targetState = showHeroSkeleton,
                         modifier = Modifier.nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
@@ -1235,7 +1264,7 @@ fun HomeScreen(
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                             )
 
-                            homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
+                            homeUiState.heroItems.isNotEmpty() || combinedHomeHeroItems.isNotEmpty() -> HomeHeroSection(
                                 items = homeHeroState.items,
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
@@ -1443,7 +1472,7 @@ fun HomeScreen(
                                                 .padding(vertical = 12.dp),
                                             viewportHeight = maxHeight,
                                             mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                                            listState = activeListState,
+                                            listState = null,
                                             stretchPx = { 0f },
                                             showImdbRating = tabHeroState.showImdbRating,
                                             showMdbListRatings = tabHeroState.showMdbListRatings,
@@ -1451,6 +1480,7 @@ fun HomeScreen(
                                             onItemClick = onPosterClick,
                                             playFocusRequester = tabHeroPlayFocusRequester,
                                             onUpPressed = focusTopBar,
+                                            onHeroButtonFocused = centerTabHero,
                                         )
                                     }
                                 }
@@ -1468,6 +1498,7 @@ fun HomeScreen(
             onLibraryClick = onLibraryClick,
             onProfileClick = onProfileClick,
             initialFocusRequester = tabBarFocusRequester,
+            tabFocusRequesters = tabFocusRequesters,
             onDownPressed = focusContentBelowTopBar,
             modifier = Modifier
                 .align(androidx.compose.ui.Alignment.TopCenter)

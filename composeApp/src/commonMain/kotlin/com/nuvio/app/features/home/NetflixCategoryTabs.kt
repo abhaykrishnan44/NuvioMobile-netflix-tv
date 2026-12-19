@@ -214,6 +214,7 @@ fun NetflixCategoryTabBar(
     onLibraryClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     initialFocusRequester: FocusRequester? = null,
+    tabFocusRequesters: List<FocusRequester>? = null,
     onDownPressed: (() -> Unit)? = null,
 ) {
     Row(
@@ -240,8 +241,13 @@ fun NetflixCategoryTabBar(
             modifier = Modifier.padding(end = 14.dp),
         )
 
-        val tabRequesters = remember(tabs.size) { List(tabs.size) { FocusRequester() } }
-        val homeTabRequester = initialFocusRequester ?: tabRequesters.first()
+        val internalRequesters = remember(tabs.size) { List(tabs.size) { FocusRequester() } }
+        val tabRequesters = tabFocusRequesters?.takeIf { it.size == tabs.size } ?: internalRequesters
+        val homeTabRequester = if (tabFocusRequesters == null && initialFocusRequester != null) {
+            initialFocusRequester
+        } else {
+            tabRequesters.first()
+        }
         val lastTabRequester = tabRequesters.last()
         val searchFocusRequester = remember { FocusRequester() }
         val topBarVerticalKeyNav = Modifier.onPreviewKeyEvent { event ->
@@ -281,6 +287,7 @@ fun NetflixCategoryTabBar(
                 }
                 val contentColor = if (isSelected) Color.Black else Color.White
                 val borderStroke = when {
+                    isSelected && isFocused -> BorderStroke(2.5.dp, Color(0xFFE50914))
                     isFocused -> BorderStroke(2.5.dp, Color.White)
                     isSelected -> null
                     else -> BorderStroke(1.dp, Color(0x55FFFFFF))
