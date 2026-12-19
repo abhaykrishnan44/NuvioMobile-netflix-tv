@@ -227,14 +227,14 @@ fun NetflixCategoryTabBar(
             fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 1.5.sp,
-            modifier = Modifier.padding(end = 20.dp),
+            modifier = Modifier.padding(end = 14.dp),
         )
 
         Row(
             modifier = Modifier
                 .weight(1f)
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEach { tab ->
@@ -265,13 +265,13 @@ fun NetflixCategoryTabBar(
                     border = borderStroke,
                 ) {
                     Box(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = tab.label,
                             color = contentColor,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                         )
