@@ -326,21 +326,10 @@ internal fun AppGate(
             return
         }
 
-        if (handleRememberedStartup(profiles, syncOnEnter)) return
-
+        // Netflix-TV behavior: always show the Profile Gate as the first screen,
+        // and allow selecting the cached profile to enter Home directly.
         autoSkipProfileSelection = true
-        if (profiles.size == 1) {
-            val onlyProfile = profiles.first()
-            if (onlyProfile.pinEnabled) {
-                gateScreen = AppGateScreen.ProfileSelection.name
-                return
-            }
-            selectProfile(onlyProfile, sync = syncOnEnter)
-            gateScreen = AppGateScreen.Main.name
-            autoSkipProfileSelection = false
-        } else {
-            gateScreen = AppGateScreen.ProfileSelection.name
-        }
+        gateScreen = AppGateScreen.ProfileSelection.name
     }
 
     LaunchedEffect(authState, networkStatusUiState.condition, profileState.profiles) {

@@ -242,6 +242,7 @@ private class NuvioNavigationBarScopeImpl(
                 modifier = modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(NuvioTokens.Radius.full))
+                    .tvFocusRing(RoundedCornerShape(NuvioTokens.Radius.full), borderWidth = 2.dp, focusedScale = 1.0f)
                     .background(selectedBgColor)
                     .selectable(
                         selected = selected,
@@ -291,6 +292,7 @@ private class NuvioNavigationBarScopeImpl(
                 modifier = modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(NuvioTokens.Radius.full))
+                    .tvFocusRing(RoundedCornerShape(NuvioTokens.Radius.full), borderWidth = 2.dp, focusedScale = 1.0f)
                     .background(selectedBgColor)
                     .selectable(
                         selected = selected,
@@ -338,6 +340,7 @@ private class NuvioNavigationBarScopeImpl(
                 modifier = modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(NuvioTokens.Radius.full))
+                    .tvFocusRing(RoundedCornerShape(NuvioTokens.Radius.full), borderWidth = 2.dp, focusedScale = 1.0f)
                     .background(selectedBgColor)
                     .selectable(
                         selected = selected,

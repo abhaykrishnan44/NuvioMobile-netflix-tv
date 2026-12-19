@@ -330,6 +330,12 @@ fun ProfileEditScreen(
             )
         }
 
+        if (!isNew && (currentProfile?.profileIndex ?: 0) > 0) {
+            item {
+                NetflixCsvImportCard(profileIndex = currentProfile?.profileIndex)
+            }
+        }
+
         if (!isNew && (currentProfile?.profileIndex ?: 0) > 1) {
             item {
                 Spacer(modifier = Modifier.height(8.dp))

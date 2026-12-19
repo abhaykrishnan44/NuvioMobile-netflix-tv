@@ -79,6 +79,7 @@ internal data class AppTabActions(
     val onContinueWatchingClick: ((ContinueWatchingItem) -> Unit)? = null,
     val onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
     val onSwitchProfile: (() -> Unit)? = null,
+    val onSelectTab: ((AppScreenTab) -> Unit)? = null,
     val onSettingsPageClick: ((pageName: String, title: String) -> Unit)? = null,
     val onHomescreenSettingsClick: () -> Unit = {},
     val onCatalogsSettingsClick: () -> Unit = {},
@@ -127,6 +128,9 @@ internal fun AppTabHost(
                         continueWatchingDisintegrationRequest = state.continueWatchingDisintegrationRequest,
                         onFolderClick = actions.onFolderClick,
                         onInitialContentRendered = actions.onInitialHomeContentRendered,
+                        onSearchClick = actions.onSelectTab?.let { select -> { select(AppScreenTab.Search) } },
+                        onLibraryClick = actions.onSelectTab?.let { select -> { select(AppScreenTab.Library) } },
+                        onProfileClick = actions.onSwitchProfile,
                     )
                 }
             }

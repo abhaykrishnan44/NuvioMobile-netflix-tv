@@ -5,6 +5,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.nuvio.app.core.ui.tvFocusRing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -174,6 +177,12 @@ fun ProfileSelectionScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
+                    val firstProfileFocus = remember { FocusRequester() }
+                    LaunchedEffect(profiles.size) {
+                        if (profiles.isNotEmpty()) {
+                            runCatching { firstProfileFocus.requestFocus() }
+                        }
+                    }
                     Row(
                         modifier = Modifier
                             .horizontalScroll(rememberScrollState())
@@ -188,6 +197,7 @@ fun ProfileSelectionScreen(
                                     isEditMode = isEditMode,
                                     animDelay = currentIndex * 80,
                                     enabled = interactionEnabled,
+                                    focusRequester = if (currentIndex == 0) firstProfileFocus else null,
                                     onClick = {
                                         onProfileClick(profile)
                                     },
@@ -316,6 +326,7 @@ private fun ProfileAvatarCard(
     isEditMode: Boolean,
     animDelay: Int,
     enabled: Boolean,
+    focusRequester: FocusRequester? = null,
     onClick: () -> Unit,
 ) {
     val avatarColor = remember(profile.avatarColorHex) {
@@ -355,6 +366,8 @@ private fun ProfileAvatarCard(
                 translationY = animOffset.value
             }
             .clip(RoundedCornerShape(20.dp))
+            .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+            .tvFocusRing(RoundedCornerShape(20.dp), borderWidth = 3.dp, focusedScale = 1.07f)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
@@ -477,6 +490,7 @@ private fun ProfileAvatarCard(
 private fun AddProfileCard(
     animDelay: Int,
     enabled: Boolean,
+    focusRequester: FocusRequester? = null,
     onClick: () -> Unit,
 ) {
     val animAlpha = remember { Animatable(0f) }
@@ -505,6 +519,8 @@ private fun AddProfileCard(
                 translationY = animOffset.value
             }
             .clip(RoundedCornerShape(20.dp))
+            .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+            .tvFocusRing(RoundedCornerShape(20.dp), borderWidth = 3.dp, focusedScale = 1.07f)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,

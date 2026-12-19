@@ -139,6 +139,9 @@ fun HomeScreen(
     continueWatchingDisintegrationRequest: DisintegrationRequest<String>? = null,
     onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
     onInitialContentRendered: (() -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
+    onLibraryClick: (() -> Unit)? = null,
+    onProfileClick: (() -> Unit)? = null,
 ) {
     LaunchedEffect(Unit) {
         AddonRepository.initialize()
@@ -1065,6 +1068,7 @@ fun HomeScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        var selectedNetflixTab by remember { mutableStateOf(NetflixCategoryTab.Home) }
         val homeSectionPadding = homeSectionHorizontalPaddingForWidth(maxWidth.value)
         val posterCardStyle = rememberPosterCardStyleUiState()
         val continueWatchingLayout = rememberContinueWatchingLayout(maxWidth.value, posterCardStyle)
@@ -1148,6 +1152,16 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+
+            item(key = "netflix_category_tabs", contentType = "category_tabs") {
+                NetflixCategoryTabBar(
+                    selectedTab = selectedNetflixTab,
+                    onTabSelected = { selectedNetflixTab = it },
+                    onSearchClick = onSearchClick,
+                    onLibraryClick = onLibraryClick,
+                    onProfileClick = onProfileClick,
+                )
             }
 
             when {
@@ -1299,7 +1313,7 @@ fun HomeScreen(
                             }
                         } else {
                             val section = sectionsMap[settingsItem.key]
-                            if (section != null && section.items.isNotEmpty()) {
+                            if (section != null && section.items.isNotEmpty() && section.matchesNetflixTab(selectedNetflixTab)) {
                                 item(key = keyedSettingsItem.lazyKey, contentType = "catalog") {
                                     HomeCatalogRowSection(
                                         section = section,
