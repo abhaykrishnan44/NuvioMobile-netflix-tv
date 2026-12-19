@@ -2,6 +2,9 @@ package com.nuvio.app.features.home
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -205,6 +208,7 @@ fun NetflixCategoryTabBar(
     onSearchClick: (() -> Unit)? = null,
     onLibraryClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
+    initialFocusRequester: FocusRequester? = null,
 ) {
     Row(
         modifier = modifier
@@ -257,8 +261,14 @@ fun NetflixCategoryTabBar(
                 Surface(
                     modifier = Modifier
                         .clip(shape)
-                        .onFocusChanged { isFocused = it.isFocused }
-                        .focusable()
+                        .then(
+                            if (tab == selectedTab && initialFocusRequester != null) {
+                                Modifier.focusRequester(initialFocusRequester)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
                         .clickable { onTabSelected(tab) },
                     shape = shape,
                     color = backgroundColor,

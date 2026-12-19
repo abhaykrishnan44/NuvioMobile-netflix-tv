@@ -21,6 +21,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1103,8 +1105,13 @@ fun HomeScreen(
             }
         }
 
+        val showTabHero = showHeroSlot && selectedNetflixTab == NetflixCategoryTab.Home
+        val tabBarFocusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            runCatching { tabBarFocusRequester.requestFocus() }
+        }
         val heroStretchState = rememberHeroStretchState(homeListState)
-        val heroStretchModifier = if (showHeroSlot) {
+        val heroStretchModifier = if (showTabHero) {
             Modifier.nestedScroll(heroStretchState.nestedScrollConnection)
         } else {
             Modifier
@@ -1113,10 +1120,10 @@ fun HomeScreen(
         NuvioScreen(
             modifier = Modifier.fillMaxSize().then(heroStretchModifier),
             horizontalPadding = 0.dp,
-            topPadding = if (showHeroSlot) 0.dp else null,
+            topPadding = if (showTabHero) 0.dp else 72.dp,
             listState = homeListState,
         ) {
-            if (showHeroSlot) {
+            if (showTabHero) {
                 item(key = "home_hero", contentType = "hero") {
                     val homeHeroState = rememberHomeHeroState(homeUiState.heroItems)
                     Crossfade(
@@ -1335,7 +1342,10 @@ fun HomeScreen(
             onSearchClick = onSearchClick,
             onLibraryClick = onLibraryClick,
             onProfileClick = onProfileClick,
-            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter),
+            initialFocusRequester = tabBarFocusRequester,
+            modifier = Modifier
+                .align(androidx.compose.ui.Alignment.TopCenter)
+                .zIndex(10f),
         )
     }
 }
