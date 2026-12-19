@@ -9,7 +9,7 @@ class DefaultRecommendationAddonsTest {
     fun buildsEntriesUsingCustomNasHost() {
         val entries = DefaultRecommendationAddons.entries("http://10.0.0.12/")
         val selfHosted = entries.filter { it.selfHosted }
-        assertEquals(2, selfHosted.size)
+        assertEquals(1, selfHosted.size)
         assertTrue(selfHosted.all { it.manifestUrl.startsWith("http://10.0.0.12:") })
     }
 

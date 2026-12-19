@@ -145,6 +145,7 @@ fun HomeScreen(
 ) {
     LaunchedEffect(Unit) {
         AddonRepository.initialize()
+        com.nuvio.app.features.addons.DefaultRecommendationAddons.seedDefaultAddonsIfEmpty()
         CollectionRepository.initialize()
         ContinueWatchingPreferencesRepository.ensureLoaded()
         WatchedRepository.ensureLoaded()
