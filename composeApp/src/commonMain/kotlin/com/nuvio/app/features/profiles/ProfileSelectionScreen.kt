@@ -170,7 +170,7 @@ fun ProfileSelectionScreen(
             Spacer(modifier = Modifier.height(if (isTabletLayout) 28.dp else 48.dp))
 
             val profiles = profileState.profiles
-            val items = profiles.size + if (isEditMode && profiles.size < MAX_PROFILES) 1 else 0
+            val items = profiles.size + if ((isEditMode || profiles.isEmpty()) && profiles.size < MAX_PROFILES) 1 else 0
 
             if (isTabletLayout) {
                 Box(
@@ -179,9 +179,7 @@ fun ProfileSelectionScreen(
                 ) {
                     val firstProfileFocus = remember { FocusRequester() }
                     LaunchedEffect(profiles.size) {
-                        if (profiles.isNotEmpty()) {
-                            runCatching { firstProfileFocus.requestFocus() }
-                        }
+                        runCatching { firstProfileFocus.requestFocus() }
                     }
                     Row(
                         modifier = Modifier
@@ -206,6 +204,7 @@ fun ProfileSelectionScreen(
                                 AddProfileCard(
                                     animDelay = currentIndex * 80,
                                     enabled = interactionEnabled,
+                                    focusRequester = if (profiles.isEmpty()) firstProfileFocus else null,
                                     onClick = onAddProfile,
                                 )
                             }
