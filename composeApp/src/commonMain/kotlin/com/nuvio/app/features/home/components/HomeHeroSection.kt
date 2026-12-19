@@ -124,6 +124,7 @@ fun HomeHeroSection(
     ratingOrder: List<String> = emptyList(),
     onItemClick: ((MetaPreview) -> Unit)? = null,
     playFocusRequester: FocusRequester? = null,
+    onUpPressed: (() -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
 
@@ -360,22 +361,10 @@ fun HomeHeroSection(
                     }
 
                     Spacer(modifier = Modifier.height(if (layout.isTablet) 16.dp else 12.dp))
-                    val heroDpadPagerModifier = Modifier.onPreviewKeyEvent { event ->
-                        if (items.size <= 1 || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when (event.key) {
-                            Key.DirectionLeft -> {
-                                val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
-                                coroutineScope.launch { pagerState.animateScrollToPage(prev) }
-                                true
-                            }
-                            Key.DirectionRight -> {
-                                val next = (pagerState.currentPage + 1).coerceAtMost(pagerState.pageCount - 1)
-                                coroutineScope.launch { pagerState.animateScrollToPage(next) }
-                                true
-                            }
-                            else -> false
-                        }
-                    }
+                    val localPlayFocus = remember { FocusRequester() }
+                    val moreInfoFocus = remember { FocusRequester() }
+                    val effectivePlayFocus = playFocusRequester ?: localPlayFocus
+
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -384,8 +373,34 @@ fun HomeHeroSection(
                         Surface(
                             modifier = Modifier
                                 .clip(playShape)
-                                .then(playFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
-                                .then(heroDpadPagerModifier)
+                                .focusRequester(effectivePlayFocus)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                    when (event.key) {
+                                        Key.DirectionUp -> {
+                                            if (onUpPressed != null) {
+                                                onUpPressed()
+                                                true
+                                            } else {
+                                                false
+                                            }
+                                        }
+                                        Key.DirectionRight -> {
+                                            runCatching { moreInfoFocus.requestFocus() }
+                                            true
+                                        }
+                                        Key.DirectionLeft -> {
+                                            if (items.size > 1) {
+                                                val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                                                coroutineScope.launch { pagerState.animateScrollToPage(prev) }
+                                                true
+                                            } else {
+                                                false
+                                            }
+                                        }
+                                        else -> false
+                                    }
+                                }
                                 .tvFocusRing(playShape, borderWidth = 2.5.dp, borderColor = Color.White, focusedScale = 1.06f)
                                 .clickable(enabled = onItemClick != null) {
                                     onItemClick?.invoke(currentItem)
@@ -417,7 +432,34 @@ fun HomeHeroSection(
                         Surface(
                             modifier = Modifier
                                 .clip(infoShape)
-                                .then(heroDpadPagerModifier)
+                                .focusRequester(moreInfoFocus)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                    when (event.key) {
+                                        Key.DirectionUp -> {
+                                            if (onUpPressed != null) {
+                                                onUpPressed()
+                                                true
+                                            } else {
+                                                false
+                                            }
+                                        }
+                                        Key.DirectionLeft -> {
+                                            runCatching { effectivePlayFocus.requestFocus() }
+                                            true
+                                        }
+                                        Key.DirectionRight -> {
+                                            if (items.size > 1) {
+                                                val next = (pagerState.currentPage + 1).coerceAtMost(pagerState.pageCount - 1)
+                                                coroutineScope.launch { pagerState.animateScrollToPage(next) }
+                                                true
+                                            } else {
+                                                false
+                                            }
+                                        }
+                                        else -> false
+                                    }
+                                }
                                 .tvFocusRing(infoShape, borderWidth = 2.5.dp, borderColor = Color.White, focusedScale = 1.06f)
                                 .clickable(enabled = onItemClick != null) {
                                     onItemClick?.invoke(currentItem)

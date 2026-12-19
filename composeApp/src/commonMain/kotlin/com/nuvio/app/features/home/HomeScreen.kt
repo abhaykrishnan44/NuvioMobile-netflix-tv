@@ -21,6 +21,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.rememberCoroutineScope
+import com.nuvio.app.core.ui.PlatformBackHandler
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
@@ -1108,6 +1111,17 @@ fun HomeScreen(
         val showTabHero = showHeroSlot && selectedNetflixTab == NetflixCategoryTab.Home
         val tabBarFocusRequester = remember { FocusRequester() }
         val heroPlayFocusRequester = remember { FocusRequester() }
+        var isTopBarFocused by remember { mutableStateOf(true) }
+        val homeScope = rememberCoroutineScope()
+        val focusTopBar: () -> Unit = {
+            homeScope.launch {
+                runCatching { homeListState.animateScrollToItem(0) }
+                runCatching { tabBarFocusRequester.requestFocus() }
+            }
+        }
+        PlatformBackHandler(enabled = !isTopBarFocused || selectedNetflixTab != NetflixCategoryTab.Home) {
+            focusTopBar()
+        }
         LaunchedEffect(Unit) {
             delay(250)
             runCatching { tabBarFocusRequester.requestFocus() }
@@ -1170,6 +1184,7 @@ fun HomeScreen(
                                 ratingOrder = homeHeroState.ratingOrder,
                                 onItemClick = onPosterClick,
                                 playFocusRequester = heroPlayFocusRequester,
+                                onUpPressed = focusTopBar,
                             )
 
                             else -> HomeHeroReservedSpace(
@@ -1368,6 +1383,7 @@ fun HomeScreen(
                                             ratingOrder = tabHeroState.ratingOrder,
                                             onItemClick = onPosterClick,
                                             playFocusRequester = heroPlayFocusRequester,
+                                            onUpPressed = focusTopBar,
                                         )
                                     }
                                 }
@@ -1388,7 +1404,8 @@ fun HomeScreen(
             onDownPressed = { runCatching { heroPlayFocusRequester.requestFocus() } },
             modifier = Modifier
                 .align(androidx.compose.ui.Alignment.TopCenter)
-                .zIndex(10f),
+                .zIndex(10f)
+                .onFocusChanged { isTopBarFocused = it.hasFocus },
         )
     }
 }
