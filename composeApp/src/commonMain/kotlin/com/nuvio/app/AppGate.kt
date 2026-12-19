@@ -387,6 +387,7 @@ internal fun AppGate(
         profileState.activeProfile?.pinEnabled,
     ) {
         if (
+            false && // Netflix-TV behavior: never auto-skip the Profile Gate on cold launch.
             autoSkipProfileSelection &&
             gateScreen == AppGateScreen.ProfileSelection.name
         ) {
