@@ -1127,8 +1127,15 @@ fun HomeScreen(
         var isTopBarFocused by remember { mutableStateOf(true) }
         val homeScope = rememberCoroutineScope()
         val focusTopBar: () -> Unit = {
-            // Single BACK: return focus to Home / top bar without resetting scroll position.
-            runCatching { tabBarFocusRequester.requestFocus() }
+            // Single BACK: return focus to Home (and activate Home) without resetting scroll position.
+            selectedNetflixTab = NetflixCategoryTab.Home
+            homeScope.launch {
+                runCatching { tabBarFocusRequester.requestFocus() }
+                delay(60)
+                if (!isTopBarFocused) {
+                    runCatching { tabBarFocusRequester.requestFocus() }
+                }
+            }
         }
         val focusContentBelowTopBar: () -> Unit = {
             val isAtTopOfHome =
