@@ -27,6 +27,17 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import com.nuvio.app.core.ui.tvFocusRing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -345,32 +356,87 @@ fun HomeHeroSection(
                         }
                     }
 
-                    if (items.size > 1) {
-                        Spacer(modifier = Modifier.height(if (layout.isTablet) 14.dp else 12.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                    Spacer(modifier = Modifier.height(if (layout.isTablet) 16.dp else 12.dp))
+                    val heroDpadPagerModifier = Modifier.onPreviewKeyEvent { event ->
+                        if (items.size <= 1 || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (event.key) {
+                            Key.DirectionLeft -> {
+                                val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                                coroutineScope.launch { pagerState.animateScrollToPage(prev) }
+                                true
+                            }
+                            Key.DirectionRight -> {
+                                val next = (pagerState.currentPage + 1).coerceAtMost(pagerState.pageCount - 1)
+                                coroutineScope.launch { pagerState.animateScrollToPage(next) }
+                                true
+                            }
+                            else -> false
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val playShape = RoundedCornerShape(8.dp)
+                        Surface(
+                            modifier = Modifier
+                                .clip(playShape)
+                                .then(heroDpadPagerModifier)
+                                .tvFocusRing(playShape, borderWidth = 2.5.dp, borderColor = Color.White, focusedScale = 1.06f)
+                                .clickable(enabled = onItemClick != null) {
+                                    onItemClick?.invoke(currentItem)
+                                },
+                            color = Color.White,
+                            contentColor = Color.Black,
+                            shape = playShape,
                         ) {
-                            items.forEachIndexed { index, _ ->
-                                val activeFraction = visiblePages
-                                    .firstOrNull { it.itemIndex == index }
-                                    ?.visibility ?: 0f
-                                Box(
-                                    modifier = Modifier
-                                        .clickable {
-                                            coroutineScope.launch {
-                                                pagerState.animateScrollToPage(
-                                                    heroPageForItem(pagerState.currentPage, index, items.size),
-                                                )
-                                            }
-                                        }
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.onBackground)
-                                        .graphicsLayer {
-                                            alpha = 0.35f + (0.57f * activeFraction)
-                                        }
-                                        .width(8.dp + (24.dp * activeFraction))
-                                        .height(8.dp),
+                            Row(
+                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    tint = Color.Black,
+                                )
+                                Text(
+                                    text = "Play",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black,
+                                )
+                            }
+                        }
+
+                        val infoShape = RoundedCornerShape(8.dp)
+                        Surface(
+                            modifier = Modifier
+                                .clip(infoShape)
+                                .then(heroDpadPagerModifier)
+                                .tvFocusRing(infoShape, borderWidth = 2.5.dp, borderColor = Color.White, focusedScale = 1.06f)
+                                .clickable(enabled = onItemClick != null) {
+                                    onItemClick?.invoke(currentItem)
+                                },
+                            color = Color(0x99333333),
+                            contentColor = Color.White,
+                            shape = infoShape,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Info,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                )
+                                Text(
+                                    text = "More Info",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
                                 )
                             }
                         }

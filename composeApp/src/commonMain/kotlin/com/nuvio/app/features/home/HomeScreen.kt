@@ -1108,6 +1108,7 @@ fun HomeScreen(
         val showTabHero = showHeroSlot && selectedNetflixTab == NetflixCategoryTab.Home
         val tabBarFocusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) {
+            delay(250)
             runCatching { tabBarFocusRequester.requestFocus() }
         }
         val heroStretchState = rememberHeroStretchState(homeListState)
