@@ -49,9 +49,21 @@ enum class NetflixCategoryTab(val label: String) {
     TvShows("TV Shows"),
     Movies("Movies"),
     Anime("Anime"),
+    NewAndPopular("New & Popular"),
     MyList("My List"),
     Languages("Languages"),
 }
+
+private val NEW_POPULAR_KEYWORDS = listOf(
+    "popular",
+    "trending",
+    "new",
+    "top",
+    "latest",
+    "featured",
+    "upcoming",
+    "recent",
+)
 
 private val ANIME_KEYWORDS = listOf(
     "anime",
@@ -90,6 +102,8 @@ fun filterCatalogsByNetflixTab(
         def.type.equals("movie", ignoreCase = true) && !def.isAnimeCatalog()
     }
     NetflixCategoryTab.Anime -> definitions.filter { def -> def.isAnimeCatalog() }
+    NetflixCategoryTab.NewAndPopular -> definitions.filter { def -> def.isNewOrPopularCatalog() }
+        .ifEmpty { definitions }
     NetflixCategoryTab.MyList -> emptyList()
     NetflixCategoryTab.Languages -> definitions.filter { def -> def.isLanguageCatalog() }
         .ifEmpty { definitions }
@@ -104,6 +118,7 @@ fun HomeCatalogSection.matchesNetflixTab(tab: NetflixCategoryTab): Boolean = whe
     }
     NetflixCategoryTab.Movies -> target.contentType.equals("movie", ignoreCase = true) && !isAnimeSection()
     NetflixCategoryTab.Anime -> isAnimeSection()
+    NetflixCategoryTab.NewAndPopular -> isNewOrPopularSection()
     NetflixCategoryTab.MyList -> target is CatalogTarget.Library
     NetflixCategoryTab.Languages -> isLanguageSection()
 }
@@ -142,6 +157,28 @@ private fun HomeCatalogDefinition.isAnimeCatalog(): Boolean {
         append(genre.orEmpty())
     }.lowercase()
     return ANIME_KEYWORDS.any { keyword -> haystack.contains(keyword) }
+}
+
+private fun HomeCatalogSection.isNewOrPopularSection(): Boolean {
+    val addonTarget = target as? CatalogTarget.Addon
+    val haystack = buildString {
+        append(title).append(' ')
+        append(subtitle).append(' ')
+        append(addonName).append(' ')
+        append(addonTarget?.catalogId.orEmpty()).append(' ')
+        append(addonTarget?.genre.orEmpty())
+    }.lowercase()
+    return NEW_POPULAR_KEYWORDS.any { keyword -> haystack.contains(keyword) }
+}
+
+private fun HomeCatalogDefinition.isNewOrPopularCatalog(): Boolean {
+    val haystack = buildString {
+        append(catalogName).append(' ')
+        append(catalogId).append(' ')
+        append(addonName).append(' ')
+        append(genre.orEmpty())
+    }.lowercase()
+    return NEW_POPULAR_KEYWORDS.any { keyword -> haystack.contains(keyword) }
 }
 
 private fun HomeCatalogDefinition.isLanguageCatalog(): Boolean {

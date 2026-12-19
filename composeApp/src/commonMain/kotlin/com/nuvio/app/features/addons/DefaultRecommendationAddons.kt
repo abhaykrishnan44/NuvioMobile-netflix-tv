@@ -43,6 +43,13 @@ object DefaultRecommendationAddons {
                 selfHosted = false,
             ),
             DefaultAddonEntry(
+                id = "streaming-catalogs-nas",
+                name = "Streaming Catalogs (Local NAS)",
+                category = "home",
+                manifestUrl = "$base:7000/manifest.json",
+                selfHosted = true,
+            ),
+            DefaultAddonEntry(
                 id = "netflix-seed-recs-nas",
                 name = "Profile History (Local NAS)",
                 category = "recommendations",

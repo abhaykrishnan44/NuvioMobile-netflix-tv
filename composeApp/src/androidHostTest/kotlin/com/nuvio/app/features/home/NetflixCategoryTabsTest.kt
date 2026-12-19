@@ -66,4 +66,10 @@ class NetflixCategoryTabsTest {
         val keys = filterCatalogsByNetflixTab(sampleCatalogs, NetflixCategoryTab.Languages).map { it.key }
         assertEquals(listOf("c5", "c6"), keys)
     }
+
+    @Test
+    fun newAndPopularMatchesPopularAndTrending() {
+        val keys = filterCatalogsByNetflixTab(sampleCatalogs, NetflixCategoryTab.NewAndPopular).map { it.key }
+        assertEquals(listOf("c1", "c2", "c3"), keys)
+    }
 }
