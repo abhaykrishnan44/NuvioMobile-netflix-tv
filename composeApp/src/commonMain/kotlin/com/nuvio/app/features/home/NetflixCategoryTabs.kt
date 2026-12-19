@@ -410,3 +410,17 @@ private fun NetflixTopBarIconButton(
         }
     }
 }
+
+/**
+ * Coordinates single-BACK focus recovery between HomeScreen and MainAppContent's root BackHandler,
+ * guaranteeing that BACK never drops focus to blank or opens "Exit app" while focus is in content/blank.
+ */
+object TvHomeBackGuard {
+    internal var onBackAttempt: (() -> Boolean)? = null
+    internal var onRestoreFocus: (() -> Unit)? = null
+
+    fun tryConsumeBack(): Boolean = onBackAttempt?.invoke() == true
+    fun restoreFocus() {
+        onRestoreFocus?.invoke()
+    }
+}

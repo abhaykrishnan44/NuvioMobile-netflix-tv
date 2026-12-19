@@ -4,6 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.stopScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,15 +12,22 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
@@ -1126,17 +1134,23 @@ fun HomeScreen(
         val rowFocusRequesters = remember(selectedNetflixTab) { mutableMapOf<Any, FocusRequester>() }
         val focusManager = LocalFocusManager.current
         var isTopBarFocused by remember { mutableStateOf(true) }
+        var hasAnyHomeFocus by remember { mutableStateOf(true) }
+        var backKeyConsumed by remember { mutableStateOf(false) }
+        val isTopBarActivelyFocused = isTopBarFocused && hasAnyHomeFocus
         val homeScope = rememberCoroutineScope()
+        val tryFocus: (FocusRequester) -> Boolean = { requester ->
+            runCatching { requester.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
+        }
         val focusTopBar: () -> Unit = {
             // Single BACK: return focus immediately to ITS OWN active tab (no Home reset, no scroll reset!).
             val activeTabIdx = NetflixCategoryTab.entries.indexOf(selectedNetflixTab).coerceAtLeast(0)
             val targetRequester = tabFocusRequesters[activeTabIdx]
-            runCatching { targetRequester.requestFocus() }
-            if (!isTopBarFocused) {
+            val ok = tryFocus(targetRequester)
+            if (!ok || !isTopBarFocused || !hasAnyHomeFocus) {
                 homeScope.launch {
                     delay(16)
-                    if (!isTopBarFocused) {
-                        runCatching { targetRequester.requestFocus() }
+                    if (!isTopBarFocused || !hasAnyHomeFocus) {
+                        tryFocus(targetRequester)
                     }
                 }
             }
@@ -1146,7 +1160,7 @@ fun HomeScreen(
                 selectedNetflixTab == NetflixCategoryTab.Home && activeListState.firstVisibleItemIndex == 0
             var focused = false
             if (isAtTopOfHome) {
-                focused = runCatching { homeHeroPlayFocusRequester.requestFocus() }.isSuccess
+                focused = tryFocus(homeHeroPlayFocusRequester)
                 if (focused) {
                     homeScope.launch {
                         delay(16)
@@ -1155,19 +1169,20 @@ fun HomeScreen(
                 }
             }
             if (!focused) {
-                // Focus the first actually VISIBLE row (never resets scroll, never targets off-screen items).
-                val visibleItems = activeListState.layoutInfo.visibleItemsInfo
-                for (info in visibleItems) {
+                // Prefer rows starting cleanly below the top edge, then fall back to clipped rows.
+                val candidateItems = activeListState.layoutInfo.visibleItemsInfo.filter { it.key != "home_hero" }
+                val orderedCandidates =
+                    candidateItems.filter { it.offset >= 0 } + candidateItems.filter { it.offset < 0 }
+                for (info in orderedCandidates) {
                     val key = info.key
-                    if (key == "home_hero") continue
                     if (key == "tab_hero_${selectedNetflixTab.name}") {
-                        if (runCatching { tabHeroPlayFocusRequester.requestFocus() }.isSuccess) {
+                        if (tryFocus(tabHeroPlayFocusRequester)) {
                             focused = true
                             break
                         }
                     } else {
                         val req = rowFocusRequesters[key]
-                        if (req != null && runCatching { req.requestFocus() }.isSuccess) {
+                        if (req != null && tryFocus(req)) {
                             focused = true
                             break
                         }
@@ -1204,12 +1219,29 @@ fun HomeScreen(
                 }
             }
         }
-        PlatformBackHandler(enabled = !isTopBarFocused) {
+        val currentIsTopBarActivelyFocused by rememberUpdatedState(isTopBarActivelyFocused)
+        val currentFocusTopBar by rememberUpdatedState(focusTopBar)
+        DisposableEffect(Unit) {
+            TvHomeBackGuard.onBackAttempt = {
+                if (!currentIsTopBarActivelyFocused) {
+                    currentFocusTopBar()
+                    true
+                } else {
+                    false
+                }
+            }
+            TvHomeBackGuard.onRestoreFocus = { currentFocusTopBar() }
+            onDispose {
+                TvHomeBackGuard.onBackAttempt = null
+                TvHomeBackGuard.onRestoreFocus = null
+            }
+        }
+        PlatformBackHandler(enabled = !isTopBarActivelyFocused) {
             focusTopBar()
         }
         LaunchedEffect(Unit) {
             delay(250)
-            runCatching { tabBarFocusRequester.requestFocus() }
+            tryFocus(tabBarFocusRequester)
         }
         // Preload 5 hero items per tab (Movies, TV Shows, Anime, etc.) once so switching tabs is instant.
         val preloadedHeroByTab = remember(keyedEnabledHomeItems, sectionsMap) {
@@ -1242,6 +1274,37 @@ fun HomeScreen(
             Modifier
         }
 
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onFocusChanged { hasAnyHomeFocus = it.hasFocus }
+                .onPreviewKeyEvent { event ->
+                    if (event.key == Key.Back || event.key == Key.Escape) {
+                        when (event.type) {
+                            KeyEventType.KeyDown -> {
+                                if (!isTopBarActivelyFocused) {
+                                    backKeyConsumed = true
+                                    focusTopBar()
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            KeyEventType.KeyUp -> {
+                                if (backKeyConsumed) {
+                                    backKeyConsumed = false
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            else -> false
+                        }
+                    } else {
+                        false
+                    }
+                },
+        ) {
         NuvioScreen(
             modifier = Modifier.fillMaxSize().then(heroStretchModifier),
             horizontalPadding = 0.dp,
@@ -1260,14 +1323,14 @@ fun HomeScreen(
                         when {
                             isLoading -> HomeSkeletonHero(
                                 modifier = Modifier,
-                                viewportHeight = maxHeight,
+                                viewportHeight = this@BoxWithConstraints.maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                             )
 
                             homeUiState.heroItems.isNotEmpty() || combinedHomeHeroItems.isNotEmpty() -> HomeHeroSection(
                                 items = homeHeroState.items,
                                 modifier = Modifier,
-                                viewportHeight = maxHeight,
+                                viewportHeight = this@BoxWithConstraints.maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                                 listState = activeListState,
                                 stretchPx = { heroStretchState.stretchPx },
@@ -1282,7 +1345,7 @@ fun HomeScreen(
 
                             else -> HomeHeroReservedSpace(
                                 modifier = Modifier,
-                                viewportHeight = maxHeight,
+                                viewportHeight = this@BoxWithConstraints.maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                             )
                         }
@@ -1470,7 +1533,7 @@ fun HomeScreen(
                                             modifier = Modifier
                                                 .nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current)
                                                 .padding(vertical = 12.dp),
-                                            viewportHeight = maxHeight,
+                                            viewportHeight = this@BoxWithConstraints.maxHeight,
                                             mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                                             listState = null,
                                             stretchPx = { 0f },
@@ -1505,6 +1568,7 @@ fun HomeScreen(
                 .zIndex(10f)
                 .onFocusChanged { isTopBarFocused = it.hasFocus },
         )
+        }
     }
 }
 

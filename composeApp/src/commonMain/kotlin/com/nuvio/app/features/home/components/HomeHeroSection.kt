@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.border
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -143,6 +144,8 @@ fun HomeHeroSection(
     }
     val coroutineScope = rememberCoroutineScope()
     val autoScrollPage = pagerState.settledPage
+    var isPlayFocused by remember { mutableStateOf(false) }
+    var isInfoFocused by remember { mutableStateOf(false) }
 
     LaunchedEffect(pagerState) {
         pagerState.scrollToPage(pagerState.currentPage)
@@ -155,12 +158,13 @@ fun HomeHeroSection(
         }
     }
 
-    ScreenActivityEffect(autoScrollPage, items.size) { active ->
-        if (!active || items.size <= 1) return@ScreenActivityEffect
+    ScreenActivityEffect(autoScrollPage, items.size, isPlayFocused, isInfoFocused) { active ->
+        if (!active || items.size <= 1 || isPlayFocused || isInfoFocused) return@ScreenActivityEffect
         delay(HERO_AUTO_SCROLL_INTERVAL_MS)
         while (pagerState.isScrollInProgress) {
             delay(100L)
         }
+        if (isPlayFocused || isInfoFocused) return@ScreenActivityEffect
 
         val nextPage = pagerState.currentPage + 1
         pagerState.animateScrollToPage(nextPage)
@@ -367,8 +371,6 @@ fun HomeHeroSection(
                     val localPlayFocus = remember { FocusRequester() }
                     val moreInfoFocus = remember { FocusRequester() }
                     val effectivePlayFocus = playFocusRequester ?: localPlayFocus
-                    var isPlayFocused by remember { mutableStateOf(false) }
-                    var isInfoFocused by remember { mutableStateOf(false) }
 
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -601,6 +603,7 @@ private fun HeroContentBlock(
                 modifier = Modifier
                     .fillMaxWidth(layout.logoWidthFraction)
                     .aspectRatio(2.6f)
+                    .focusProperties { canFocus = false }
                     .clickable(enabled = onItemClick != null) {
                         onItemClick?.invoke(item)
                     },
@@ -613,6 +616,7 @@ private fun HeroContentBlock(
                 text = item.name,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusProperties { canFocus = false }
                     .clickable(enabled = onItemClick != null) {
                         onItemClick?.invoke(item)
                     },

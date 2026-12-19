@@ -1604,6 +1604,8 @@ internal fun MainAppContent(
                         onBack = {
                             if (selectedTab != AppScreenTab.Home) {
                                 activateTab(AppScreenTab.Home)
+                            } else if (com.nuvio.app.features.home.TvHomeBackGuard.tryConsumeBack()) {
+                                // Single BACK returned focus to the active Netflix category tab pill.
                             } else {
                                 showExitConfirmation = !showExitConfirmation
                             }
@@ -2188,6 +2190,7 @@ internal fun MainAppContent(
                 },
                 onDismiss = {
                     showExitConfirmation = false
+                    com.nuvio.app.features.home.TvHomeBackGuard.restoreFocus()
                 },
             )
 
