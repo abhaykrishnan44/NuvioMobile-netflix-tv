@@ -3,6 +3,9 @@ package com.nuvio.app.features.home.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.nuvio.app.core.format.formatReleaseDateForDisplay
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.tvFocusRing
 import com.nuvio.app.core.ui.NuvioPosterCard
 import com.nuvio.app.core.ui.NuvioPosterShape
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
@@ -37,7 +40,7 @@ fun HomePosterCard(
     NuvioPosterCard(
         title = item.name,
         imageUrl = imageUrl,
-        modifier = modifier,
+        modifier = modifier.tvFocusRing(RoundedCornerShape(12.dp), borderWidth = 2.5.dp, focusedScale = 1.05f),
         fallbackImageUrl = fallbackImageUrl,
         shape = if (isLandscapeMode) NuvioPosterShape.Landscape else item.posterShape.toNuvioPosterShape(),
         detailLine = if (isLandscapeMode || posterCardStyle.hideLabelsEnabled) null else item.releaseInfo?.let { formatReleaseDateForDisplay(it) },

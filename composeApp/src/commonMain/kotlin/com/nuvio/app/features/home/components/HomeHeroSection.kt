@@ -31,6 +31,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -121,6 +123,7 @@ fun HomeHeroSection(
     showMdbListRatings: Boolean = false,
     ratingOrder: List<String> = emptyList(),
     onItemClick: ((MetaPreview) -> Unit)? = null,
+    playFocusRequester: FocusRequester? = null,
 ) {
     if (items.isEmpty()) return
 
@@ -381,6 +384,7 @@ fun HomeHeroSection(
                         Surface(
                             modifier = Modifier
                                 .clip(playShape)
+                                .then(playFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                                 .then(heroDpadPagerModifier)
                                 .tvFocusRing(playShape, borderWidth = 2.5.dp, borderColor = Color.White, focusedScale = 1.06f)
                                 .clickable(enabled = onItemClick != null) {

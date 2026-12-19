@@ -1107,9 +1107,27 @@ fun HomeScreen(
 
         val showTabHero = showHeroSlot && selectedNetflixTab == NetflixCategoryTab.Home
         val tabBarFocusRequester = remember { FocusRequester() }
+        val heroPlayFocusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) {
             delay(250)
             runCatching { tabBarFocusRequester.requestFocus() }
+        }
+        val tabFilteredSections = remember(selectedNetflixTab, keyedEnabledHomeItems, sectionsMap) {
+            keyedEnabledHomeItems
+                .filter { !it.value.isCollection }
+                .mapNotNull { sectionsMap[it.value.key] }
+                .filter { it.items.isNotEmpty() && it.matchesNetflixTab(selectedNetflixTab) }
+        }
+        val perTabHeroItems = remember(selectedNetflixTab, tabFilteredSections) {
+            if (selectedNetflixTab == NetflixCategoryTab.Home) {
+                emptyList()
+            } else {
+                tabFilteredSections
+                    .flatMap { it.items }
+                    .distinctBy { it.stableKey() }
+                    .filter { !it.banner.isNullOrBlank() || !it.landscapePoster.isNullOrBlank() || !it.poster.isNullOrBlank() }
+                    .take(8)
+            }
         }
         val heroStretchState = rememberHeroStretchState(homeListState)
         val heroStretchModifier = if (showTabHero) {
@@ -1151,6 +1169,7 @@ fun HomeScreen(
                                 showMdbListRatings = homeHeroState.showMdbListRatings,
                                 ratingOrder = homeHeroState.ratingOrder,
                                 onItemClick = onPosterClick,
+                                playFocusRequester = heroPlayFocusRequester,
                             )
 
                             else -> HomeHeroReservedSpace(
@@ -1295,6 +1314,7 @@ fun HomeScreen(
                         disintegrationRequest = continueWatchingDisintegrationRequest,
                     )
 
+                    var renderedCatalogRows = 0
                     keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                         val settingsItem = keyedSettingsItem.value
                         if (settingsItem.isCollection) {
@@ -1313,6 +1333,7 @@ fun HomeScreen(
                         } else {
                             val section = sectionsMap[settingsItem.key]
                             if (section != null && section.items.isNotEmpty() && section.matchesNetflixTab(selectedNetflixTab)) {
+                                renderedCatalogRows++
                                 item(key = keyedSettingsItem.lazyKey, contentType = "catalog") {
                                     HomeCatalogRowSection(
                                         section = section,
@@ -1330,6 +1351,26 @@ fun HomeScreen(
                                         onPosterLongClick = onPosterLongClick,
                                     )
                                 }
+                                if (!showTabHero && renderedCatalogRows == 2 && perTabHeroItems.isNotEmpty()) {
+                                    item(key = "tab_hero_${selectedNetflixTab.name}", contentType = "hero") {
+                                        val tabHeroState = rememberHomeHeroState(perTabHeroItems)
+                                        HomeHeroSection(
+                                            items = tabHeroState.items,
+                                            modifier = Modifier
+                                                .nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current)
+                                                .padding(vertical = 12.dp),
+                                            viewportHeight = maxHeight,
+                                            mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
+                                            listState = homeListState,
+                                            stretchPx = { 0f },
+                                            showImdbRating = tabHeroState.showImdbRating,
+                                            showMdbListRatings = tabHeroState.showMdbListRatings,
+                                            ratingOrder = tabHeroState.ratingOrder,
+                                            onItemClick = onPosterClick,
+                                            playFocusRequester = heroPlayFocusRequester,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1344,6 +1385,7 @@ fun HomeScreen(
             onLibraryClick = onLibraryClick,
             onProfileClick = onProfileClick,
             initialFocusRequester = tabBarFocusRequester,
+            onDownPressed = { runCatching { heroPlayFocusRequester.requestFocus() } },
             modifier = Modifier
                 .align(androidx.compose.ui.Alignment.TopCenter)
                 .zIndex(10f),

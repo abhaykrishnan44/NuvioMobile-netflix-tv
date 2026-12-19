@@ -2,6 +2,11 @@ package com.nuvio.app.features.home
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -209,6 +214,7 @@ fun NetflixCategoryTabBar(
     onLibraryClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     initialFocusRequester: FocusRequester? = null,
+    onDownPressed: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -268,6 +274,21 @@ fun NetflixCategoryTabBar(
                                 Modifier
                             },
                         )
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.DirectionUp -> true // Keep focus on top bar; never jump sideways.
+                                Key.DirectionDown -> {
+                                    if (onDownPressed != null) {
+                                        onDownPressed()
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                else -> false
+                            }
+                        }
                         .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
                         .clickable { onTabSelected(tab) },
                     shape = shape,
