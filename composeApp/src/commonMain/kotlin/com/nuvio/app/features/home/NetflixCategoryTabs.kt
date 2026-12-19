@@ -1,5 +1,7 @@
 package com.nuvio.app.features.home
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -170,7 +172,16 @@ fun NetflixCategoryTabBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xE0080808),
+                        Color(0x99080808),
+                        Color.Transparent,
+                    ),
+                ),
+            )
+            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -196,8 +207,8 @@ fun NetflixCategoryTabBar(
                 val shape = RoundedCornerShape(50)
                 val backgroundColor = when {
                     isSelected -> Color.White
-                    isFocused -> Color(0x55FFFFFF)
-                    else -> Color(0x28000000)
+                    isFocused -> Color(0x66FFFFFF)
+                    else -> Color(0x66141414)
                 }
                 val contentColor = if (isSelected) Color.Black else Color.White
                 val borderStroke = when {

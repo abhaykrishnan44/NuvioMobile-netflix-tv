@@ -1155,16 +1155,6 @@ fun HomeScreen(
                 }
             }
 
-            item(key = "netflix_category_tabs", contentType = "category_tabs") {
-                NetflixCategoryTabBar(
-                    selectedTab = selectedNetflixTab,
-                    onTabSelected = { selectedNetflixTab = it },
-                    onSearchClick = onSearchClick,
-                    onLibraryClick = onLibraryClick,
-                    onProfileClick = onProfileClick,
-                )
-            }
-
             when {
                 isInitialHomeContentLoading -> {
                     homeContinueWatchingSections(
@@ -1338,6 +1328,15 @@ fun HomeScreen(
                 }
             }
         }
+
+        NetflixCategoryTabBar(
+            selectedTab = selectedNetflixTab,
+            onTabSelected = { selectedNetflixTab = it },
+            onSearchClick = onSearchClick,
+            onLibraryClick = onLibraryClick,
+            onProfileClick = onProfileClick,
+            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter),
+        )
     }
 }
 
