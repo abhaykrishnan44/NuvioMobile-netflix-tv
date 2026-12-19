@@ -39,6 +39,7 @@ fun HomeCatalogRowSection(
             onViewAllClick = onViewAllClick,
             onPosterClick = onPosterClick,
             onPosterLongClick = onPosterLongClick,
+            firstItemFocusRequester = firstItemFocusRequester,
         )
     } else {
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
