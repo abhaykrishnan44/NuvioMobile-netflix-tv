@@ -1077,6 +1077,14 @@ fun HomeScreen(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         var selectedNetflixTab by remember { mutableStateOf(NetflixCategoryTab.Home) }
+        val tabListStates = remember {
+            NetflixCategoryTab.entries.associateWith { LazyListState() }
+        }
+        val activeListState = if (selectedNetflixTab == NetflixCategoryTab.Home) {
+            homeListState
+        } else {
+            tabListStates.getValue(selectedNetflixTab)
+        }
         val homeSectionPadding = homeSectionHorizontalPaddingForWidth(maxWidth.value)
         val posterCardStyle = rememberPosterCardStyleUiState()
         val continueWatchingLayout = rememberContinueWatchingLayout(maxWidth.value, posterCardStyle)
@@ -1112,44 +1120,58 @@ fun HomeScreen(
 
         val showTabHero = showHeroSlot && selectedNetflixTab == NetflixCategoryTab.Home
         val tabBarFocusRequester = remember { FocusRequester() }
-        // Separate FocusRequester per target so exiting items never detach active ones.
         val homeHeroPlayFocusRequester = remember { FocusRequester() }
         val tabHeroPlayFocusRequester = remember(selectedNetflixTab) { FocusRequester() }
-        val firstCatalogFocusRequester = remember(selectedNetflixTab) { FocusRequester() }
+        val rowFocusRequesters = remember(selectedNetflixTab) { mutableMapOf<Any, FocusRequester>() }
         val focusManager = LocalFocusManager.current
         var isTopBarFocused by remember { mutableStateOf(true) }
         val homeScope = rememberCoroutineScope()
         val focusTopBar: () -> Unit = {
-            // Single BACK: return focus to top bar / Home without resetting scroll.
+            // Single BACK: return focus to Home / top bar without resetting scroll position.
             runCatching { tabBarFocusRequester.requestFocus() }
         }
         val focusContentBelowTopBar: () -> Unit = {
-            if (homeListState.firstVisibleItemIndex > 0) {
-                // Already scrolled down: keep scroll position and step down cleanly.
-                if (!runCatching { focusManager.moveFocus(FocusDirection.Down) }.getOrDefault(false)) {
-                    runCatching { firstCatalogFocusRequester.requestFocus() }
-                }
-            } else if (selectedNetflixTab == NetflixCategoryTab.Home) {
-                if (runCatching { homeHeroPlayFocusRequester.requestFocus() }.isSuccess) {
+            val isAtTopOfHome =
+                selectedNetflixTab == NetflixCategoryTab.Home && activeListState.firstVisibleItemIndex == 0
+            var focused = false
+            if (isAtTopOfHome) {
+                focused = runCatching { homeHeroPlayFocusRequester.requestFocus() }.isSuccess
+                if (focused) {
                     homeScope.launch {
                         delay(16)
-                        runCatching { homeListState.scrollToItem(0) }
+                        runCatching { activeListState.scrollToItem(0) }
                     }
-                } else if (!runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess) {
-                    runCatching { focusManager.moveFocus(FocusDirection.Down) }
                 }
-            } else {
-                // Non-Home tabs: focus directly on the first poster card's clickable Box!
-                if (!runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess) {
-                    runCatching { focusManager.moveFocus(FocusDirection.Down) }
+            }
+            if (!focused) {
+                // Focus the first actually VISIBLE row (never resets scroll, never targets off-screen items).
+                val visibleItems = activeListState.layoutInfo.visibleItemsInfo
+                for (info in visibleItems) {
+                    val key = info.key
+                    if (key == "home_hero") continue
+                    if (key == "tab_hero_${selectedNetflixTab.name}") {
+                        if (runCatching { tabHeroPlayFocusRequester.requestFocus() }.isSuccess) {
+                            focused = true
+                            break
+                        }
+                    } else {
+                        val req = rowFocusRequesters[key]
+                        if (req != null && runCatching { req.requestFocus() }.isSuccess) {
+                            focused = true
+                            break
+                        }
+                    }
                 }
+            }
+            if (!focused) {
+                runCatching { focusManager.moveFocus(FocusDirection.Down) }
             }
         }
         val pinHeroAtTop: () -> Unit = {
             if (selectedNetflixTab == NetflixCategoryTab.Home) {
                 homeScope.launch {
                     delay(16)
-                    runCatching { homeListState.scrollToItem(0) }
+                    runCatching { activeListState.scrollToItem(0) }
                 }
             }
         }
@@ -1177,7 +1199,7 @@ fun HomeScreen(
                     .take(8)
             }
         }
-        val heroStretchState = rememberHeroStretchState(homeListState)
+        val heroStretchState = rememberHeroStretchState(activeListState)
         val heroStretchModifier = if (showTabHero) {
             Modifier.nestedScroll(heroStretchState.nestedScrollConnection)
         } else {
@@ -1188,7 +1210,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize().then(heroStretchModifier),
             horizontalPadding = 0.dp,
             topPadding = if (showTabHero) 0.dp else 72.dp,
-            listState = homeListState,
+            listState = activeListState,
         ) {
             if (showTabHero) {
                 item(key = "home_hero", contentType = "hero") {
@@ -1211,7 +1233,7 @@ fun HomeScreen(
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                                listState = homeListState,
+                                listState = activeListState,
                                 stretchPx = { heroStretchState.stretchPx },
                                 showImdbRating = homeHeroState.showImdbRating,
                                 showMdbListRatings = homeHeroState.showMdbListRatings,
@@ -1384,7 +1406,9 @@ fun HomeScreen(
                             val section = sectionsMap[settingsItem.key]
                             if (section != null && section.items.isNotEmpty() && section.matchesNetflixTab(selectedNetflixTab)) {
                                 renderedCatalogRows++
-                                item(key = keyedSettingsItem.lazyKey, contentType = "catalog") {
+                                val rowKey = keyedSettingsItem.lazyKey
+                                val rowRequester = rowFocusRequesters.getOrPut(rowKey) { FocusRequester() }
+                                item(key = rowKey, contentType = "catalog") {
                                     HomeCatalogRowSection(
                                         section = section,
                                         entries = section.items.take(HOME_CATALOG_PREVIEW_LIMIT),
@@ -1399,7 +1423,7 @@ fun HomeScreen(
                                         fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                                         onPosterClick = onPosterClick,
                                         onPosterLongClick = onPosterLongClick,
-                                        firstItemFocusRequester = if (renderedCatalogRows == 1) firstCatalogFocusRequester else null,
+                                        firstItemFocusRequester = rowRequester,
                                     )
                                 }
                                 if (!showTabHero && renderedCatalogRows == 2 && perTabHeroItems.isNotEmpty()) {
@@ -1412,7 +1436,7 @@ fun HomeScreen(
                                                 .padding(vertical = 12.dp),
                                             viewportHeight = maxHeight,
                                             mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                                            listState = homeListState,
+                                            listState = activeListState,
                                             stretchPx = { 0f },
                                             showImdbRating = tabHeroState.showImdbRating,
                                             showMdbListRatings = tabHeroState.showMdbListRatings,
