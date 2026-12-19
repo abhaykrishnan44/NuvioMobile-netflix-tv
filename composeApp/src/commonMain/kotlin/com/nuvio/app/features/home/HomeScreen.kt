@@ -1111,12 +1111,28 @@ fun HomeScreen(
         val showTabHero = showHeroSlot && selectedNetflixTab == NetflixCategoryTab.Home
         val tabBarFocusRequester = remember { FocusRequester() }
         val heroPlayFocusRequester = remember { FocusRequester() }
+        val firstCatalogFocusRequester = remember { FocusRequester() }
         var isTopBarFocused by remember { mutableStateOf(true) }
         val homeScope = rememberCoroutineScope()
         val focusTopBar: () -> Unit = {
             homeScope.launch {
-                runCatching { homeListState.animateScrollToItem(0) }
+                runCatching { homeListState.scrollToItem(0) }
+                delay(80)
                 runCatching { tabBarFocusRequester.requestFocus() }
+            }
+        }
+        val focusContentBelowTopBar: () -> Unit = {
+            homeScope.launch {
+                runCatching { homeListState.scrollToItem(0) }
+                delay(60)
+                if (selectedNetflixTab == NetflixCategoryTab.Home) {
+                    val focusedHero = runCatching { heroPlayFocusRequester.requestFocus() }.isSuccess
+                    if (!focusedHero) {
+                        runCatching { firstCatalogFocusRequester.requestFocus() }
+                    }
+                } else {
+                    runCatching { firstCatalogFocusRequester.requestFocus() }
+                }
             }
         }
         PlatformBackHandler(enabled = !isTopBarFocused || selectedNetflixTab != NetflixCategoryTab.Home) {
@@ -1364,6 +1380,7 @@ fun HomeScreen(
                                         fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                                         onPosterClick = onPosterClick,
                                         onPosterLongClick = onPosterLongClick,
+                                        firstItemFocusRequester = if (renderedCatalogRows == 1) firstCatalogFocusRequester else null,
                                     )
                                 }
                                 if (!showTabHero && renderedCatalogRows == 2 && perTabHeroItems.isNotEmpty()) {
@@ -1401,7 +1418,7 @@ fun HomeScreen(
             onLibraryClick = onLibraryClick,
             onProfileClick = onProfileClick,
             initialFocusRequester = tabBarFocusRequester,
-            onDownPressed = { runCatching { heroPlayFocusRequester.requestFocus() } },
+            onDownPressed = focusContentBelowTopBar,
             modifier = Modifier
                 .align(androidx.compose.ui.Alignment.TopCenter)
                 .zIndex(10f)
