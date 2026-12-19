@@ -1127,30 +1127,27 @@ fun HomeScreen(
         val focusContentBelowTopBar: () -> Unit = {
             homeScope.launch {
                 delay(40)
-                val movedBySystem = if (homeListState.firstVisibleItemIndex > 0) {
-                    runCatching { focusManager.moveFocus(FocusDirection.Down) }.getOrDefault(false)
-                } else {
-                    false
-                }
-                if (!movedBySystem) {
-                    if (selectedNetflixTab == NetflixCategoryTab.Home) {
-                        val focusedHero = runCatching { heroPlayFocusRequester.requestFocus() }.isSuccess
-                        if (focusedHero) {
-                            // Keep full-bleed hero pinned at top so title logo stays visible.
-                            delay(20)
-                            runCatching { homeListState.scrollToItem(0) }
-                        } else {
-                            val focusedFirst = runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess
-                            if (!focusedFirst) {
-                                runCatching { focusManager.moveFocus(FocusDirection.Down) }
-                            }
-                        }
-                    } else {
-                        val focusedFirst = runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess
-                        if (!focusedFirst) {
-                            runCatching { focusManager.moveFocus(FocusDirection.Down) }
-                        }
+                if (homeListState.firstVisibleItemIndex > 0) {
+                    // Already scrolled down: do NOT jump back to top.
+                    runCatching { focusManager.moveFocus(FocusDirection.Down) }
+                } else if (selectedNetflixTab == NetflixCategoryTab.Home) {
+                    val focusedHero = runCatching { heroPlayFocusRequester.requestFocus() }.isSuccess
+                    if (focusedHero) {
+                        delay(20)
+                        runCatching { homeListState.scrollToItem(0) }
+                    } else if (!runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess) {
+                        runCatching { focusManager.moveFocus(FocusDirection.Down) }
                     }
+                } else if (!runCatching { firstCatalogFocusRequester.requestFocus() }.isSuccess) {
+                    runCatching { focusManager.moveFocus(FocusDirection.Down) }
+                }
+            }
+        }
+        val pinHeroAtTop: () -> Unit = {
+            if (selectedNetflixTab == NetflixCategoryTab.Home) {
+                homeScope.launch {
+                    delay(16)
+                    runCatching { homeListState.scrollToItem(0) }
                 }
             }
         }
@@ -1220,6 +1217,7 @@ fun HomeScreen(
                                 onItemClick = onPosterClick,
                                 playFocusRequester = heroPlayFocusRequester,
                                 onUpPressed = focusTopBar,
+                                onHeroButtonFocused = pinHeroAtTop,
                             )
 
                             else -> HomeHeroReservedSpace(

@@ -127,6 +127,7 @@ fun HomeHeroSection(
     onItemClick: ((MetaPreview) -> Unit)? = null,
     playFocusRequester: FocusRequester? = null,
     onUpPressed: (() -> Unit)? = null,
+    onHeroButtonFocused: (() -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
 
@@ -390,7 +391,11 @@ fun HomeHeroSection(
                                 )
                                 .clip(playShape)
                                 .focusRequester(effectivePlayFocus)
-                                .onFocusChanged { isPlayFocused = it.isFocused || it.hasFocus }
+                                .onFocusChanged {
+                                    val now = it.isFocused || it.hasFocus
+                                    if (now && !isPlayFocused) onHeroButtonFocused?.invoke()
+                                    isPlayFocused = now
+                                }
                                 .onPreviewKeyEvent { event ->
                                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                     when (event.key) {
@@ -461,7 +466,11 @@ fun HomeHeroSection(
                                 )
                                 .clip(infoShape)
                                 .focusRequester(moreInfoFocus)
-                                .onFocusChanged { isInfoFocused = it.isFocused || it.hasFocus }
+                                .onFocusChanged {
+                                    val now = it.isFocused || it.hasFocus
+                                    if (now && !isInfoFocused) onHeroButtonFocused?.invoke()
+                                    isInfoFocused = now
+                                }
                                 .onPreviewKeyEvent { event ->
                                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                     when (event.key) {

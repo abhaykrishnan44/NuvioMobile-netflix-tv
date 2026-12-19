@@ -317,7 +317,12 @@ fun NetflixCategoryTabBar(
                                 else -> false
                             }
                         }
-                        .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+                        .onFocusChanged {
+                            val now = it.isFocused || it.hasFocus
+                            isFocused = now
+                            // Moving onto a category tab activates it immediately (no OK needed).
+                            if (now && !isSelected) onTabSelected(tab)
+                        }
                         .clickable { onTabSelected(tab) },
                     shape = shape,
                     color = backgroundColor,
