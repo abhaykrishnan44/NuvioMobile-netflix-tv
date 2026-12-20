@@ -1507,11 +1507,27 @@ fun HomeScreen(
                                 renderedCatalogRows++
                                 val rowKey = keyedSettingsItem.lazyKey
                                 val rowRequester = rowFocusRequesters.getOrPut(rowKey) { FocusRequester() }
+                                val isTopNonHomeRow = !showTabHero && renderedCatalogRows == 1
                                 item(key = rowKey, contentType = "catalog") {
                                     HomeCatalogRowSection(
                                         section = section,
                                         entries = section.items.take(HOME_CATALOG_PREVIEW_LIMIT),
-                                        modifier = Modifier.padding(bottom = 12.dp),
+                                        modifier = Modifier
+                                            .padding(bottom = 12.dp)
+                                            .then(
+                                                if (isTopNonHomeRow) {
+                                                    Modifier.onPreviewKeyEvent { event ->
+                                                        if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
+                                                            focusTopBar()
+                                                            true
+                                                        } else {
+                                                            false
+                                                        }
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
                                         sectionPadding = homeSectionPadding,
                                         onViewAllClick = if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT)) {
                                             onCatalogClick?.let { { it(section) } }
@@ -1542,7 +1558,20 @@ fun HomeScreen(
                                             ratingOrder = tabHeroState.ratingOrder,
                                             onItemClick = onPosterClick,
                                             playFocusRequester = tabHeroPlayFocusRequester,
-                                            onUpPressed = focusTopBar,
+                                            onUpPressed = {
+                                                // On non-Home tabs the hero sits below 2 catalog rows:
+                                                // UP should move to row 2 (directly above) instead of jumping over both rows to the tab bar.
+                                                val heroInfo = activeListState.layoutInfo.visibleItemsInfo
+                                                    .firstOrNull { it.key == "tab_hero_${selectedNetflixTab.name}" }
+                                                val rowAboveIdx = (heroInfo?.index ?: 2).minus(1).coerceAtLeast(0)
+                                                homeScope.launch {
+                                                    runCatching { activeListState.animateScrollToItem(rowAboveIdx) }
+                                                    delay(60)
+                                                    if (!tryFocus(rowRequester)) {
+                                                        runCatching { focusManager.moveFocus(FocusDirection.Up) }
+                                                    }
+                                                }
+                                            },
                                             onHeroButtonFocused = centerTabHero,
                                         )
                                     }

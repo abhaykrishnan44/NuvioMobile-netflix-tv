@@ -220,7 +220,7 @@ fun NuvioPosterCard(
                 )
             }
 
-            if (!bottomLeftLogoUrl.isNullOrBlank() || !bottomLeftText.isNullOrBlank()) {
+            if (imageUrl != null && (!bottomLeftLogoUrl.isNullOrBlank() || !bottomLeftText.isNullOrBlank())) {
                 // Gradient scrim for readability — matching NuvioTV Modern Home style
                 Box(
                     modifier = Modifier
